@@ -14,10 +14,22 @@ G/H 全部 101 个输入此前通过了 CPU 解析，但 H 的部分 `aSDomain` 
 整套 H 状态为 `needs_review`。见 [恢复说明](docs/reconstruct_h.md)；
 暂勿用旧 H 队列启动新的三路线比较。
 服务器桥接入口为 `pilot_features.py prepare-reconstructed`，保留全部 90 个 H 样本，
-并将 `UOC915` 的已知注释缺失带入新队列与运行记录。新队列和模型提取均由用户
-在服务器运行，命令见 [G/H 操作说明](docs/gh_features.md)；本地尚未发布新队列。
-使用 Pfam 坐标重新分割的方案暂时搁置；尚未运行 G/H 模型推理或聚类。
-其他数据集仍需进一步准备；本地 BiG-SCAPE 运行、微调和融合尚未开展。
+并将 `UOC915` 的已知注释缺失带入新队列与运行记录。用户已在服务器完成新队列和模型提取，
+两个目录传回本地后均通过完整核验，命令见 [G/H 操作说明](docs/gh_features.md)。
+G/H 的原始 cosine＋average-linkage 和 PCA 对照已完成，见 **[G/H 结果与复现](docs/gh_clustering.md)**；
+本次没有运行 Leiden。使用 Pfam 坐标重新分割的方案继续搁置。
+现已加入原始 cosine、仅中心化、PCA95 三种条件的 HDBSCAN 入口，
+见 [HDBSCAN 使用说明](docs/hdbscan.md)。B/E/G/H 的648组参数实验已完成，
+见 [HDBSCAN 结果与解释](docs/hdbscan_results.md)；UMAP 留到下一轮。
+现已完成 ESM2+DNA、MAC+DNA 的原始 cosine 融合比较：B/E/G/H、六个预设DNA权重，
+沿用 average-linkage 和固定2/2/EOM HDBSCAN；等权为主结果。
+整体没有一致提升，H 的 MAC+DNA＋average 从 V=0.5588 到0.5928，ARI同步上升。
+见 [融合流程与结果](docs/fusion_clustering.md) 和 [全部权重报告](data/processed/fusion_clustering_v1/summary.md)。
+随后已完成“各模态分别中心化→分别L2→加权拼接”的同协议对照。
+等权融合仍无一致收益：G的ESM2+DNA＋average虽升至0.6988，仍低于中心化ESM2单模型0.8255；
+H的MAC+DNA＋average为0.6073，低于中心化MAC的0.6294。
+见 [中心化融合报告](data/processed/fusion_centered_clustering_v1/summary.md)；其他融合方法目前仅为建议。
+其他数据集仍需进一步准备；本地 BiG-SCAPE 运行和模型微调尚未开展。
 
 聚类入口与说明：
 
@@ -25,6 +37,10 @@ G/H 全部 101 个输入此前通过了 CPU 解析，但 H 的部分 `aSDomain` 
 - [cluster_leiden.py](scripts/cluster_leiden.py)：kNN 图、Leiden 社区及随机种子稳定性。
 - [聚类使用说明](docs/clustering_baselines.md)：数据格式、参数、指标和输出。
 - [PCA＋average-linkage](docs/pca_average.md)：固定维数/方差保留率扫描，以及原始、仅中心化、全部有效主成分对照。
+- [G/H 恢复注释后的聚类](docs/gh_clustering.md)：新队列核验、原始/PCA 结果和作者 BiG-SCAPE 外部参考。
+- [HDBSCAN 三条件](docs/hdbscan.md)：原始、中心化、PCA95；保留噪声、全队列及已分配子集评分。
+- [四数据集 HDBSCAN 结果](docs/hdbscan_results.md)：固定参数、网格敏感性及与已有 average-linkage 的比较。
+- [蛋白＋DNA 拼接](docs/fusion_clustering.md)：原始/分别中心化cosine、等权主结果及固定权重敏感性，完整保留样本与噪声。
 
 在本项目根目录、已安装 `requirements-clustering.txt` 的环境中运行：
 
@@ -108,8 +124,9 @@ Pfam 注释保留原样并标记待核查，不影响当前蛋白解析。
 对应修复后文件，`raw_source_sha256` 单独追溯原始备份；嵌入来源清单后可整目录
 同步到服务器。新运行仍使用 ESM2 BOS/1021-aa 窗口策略，MAC 复用同批新缓存，
 DNA 使用无长度过滤的 full/FA2/BF16。命令、输入规模和已验证边界见
-[G/H 服务器操作](docs/gh_features.md)。当前聚类与评分脚本仍仅注册 B/E，待 G/H
-特征返回后再适配 average/PCA 与评分，不新增 Leiden 测试。
+[G/H 服务器操作](docs/gh_features.md)。共享聚类加载器现支持 B/E/G/H，
+要求 H 使用恢复注释后的队列，并把 `needs_review` 记录带入原始/PCA 结果；
+`summarize_vmeasure.py` 仍用于历史 B/E＋Leiden 汇总，G/H 使用 PCA 自带完整指标与报告。
 
 H 的恢复入口为 [`reconstruct_h.py`](scripts/reconstruct_h.py)，默认从
 `repaired_gh_v1/` 读取 H 的全部 90 个副本，写到新的
@@ -128,7 +145,10 @@ H 的恢复入口为 [`reconstruct_h.py`](scripts/reconstruct_h.py)，默认从
 机械准备的 `complete` 与注释的 `needs_review` 分开记录；H 不自动排除
 `UOC915`，也不把未恢复的两条注释改标为完整。此桥接已在 `/tmp` 用真实 G/H
 101 个样本及 H-only 90 个样本通过 CPU 准备、加载与迁移验证；真实输入哈希不变，
-未加载模型。上述正式队列和模型结果尚待用户在服务器创建。
+未加载模型。用户随后已在服务器创建正式队列和特征并传回本地，两者的来源与哈希核验通过。
+本地 G/H 原始运行共评分 303 个切点；PCA 运行完成 57 个条件、3,392 个切点，
+21 个超出有效秩的维数请求明确跳过，无条件失败，全部保留 G=11/H=90。
+结果见 [G/H PCA 汇总](data/processed/clustering_pca_average_gh_reconstructed_v1/summary.md)。
 
 ## 目录布局
 
@@ -152,8 +172,11 @@ data/
     repaired_gh_v1/            # G/H 坐标修复副本、逐条证据及 raw 完整性校验
     reconstructed_h_v1/        # H Geneious aSDomain 恢复副本；使用前检查 metadata 状态
     pilot_gh_v1/               # 历史队列，H 尚未恢复 Geneious aSDomain；勿用于新 H baseline
-    pilot_gh_reconstructed_v1/ # 新 G/H 队列建议位置，待服务器 prepare-reconstructed 创建
-    features_gh_reconstructed_v1/ # 新 G/H 三路线特征建议位置，尚未运行
+    pilot_gh_reconstructed_v1/ # 服务器返回的恢复后 G/H 队列，来源与哈希已核验
+    features_gh_reconstructed_v1/ # 服务器返回的 G/H 三路线特征
+    clustering_average_gh_reconstructed_v1/ # G/H 原始 cosine average-linkage
+    clustering_pca_average_gh_reconstructed_v1/ # G/H PCA、中心化及原始对照
+    clustering_gh_audit_v1/     # 输入/结果审计及作者 BiG-SCAPE 外部参考证据
     _history/                 # 首次生成、复核前的派生清单备份
 scripts/
   prepare_raw_layout.py
@@ -169,6 +192,8 @@ scripts/
   summarize_vmeasure.py       # 从已有成员表复核指标并汇总，不重跑聚类
   cluster_pca_average.py      # PCA 维数扫描及 average-linkage 对照
   pca_transform.py            # full SVD、数值秩与方差保留率选择
+  cluster_hdbscan.py          # 原始/中心化/PCA95 cosine 的 HDBSCAN 参数网格
+  hdbscan_core.py             # 预计算距离聚类、原生噪声与完整队列/子集评分
   repair_gh.py                # G/H 修复编排与前后验证
   domain_coordinate_repair.py # 有序列证据的 domain 端点修复
   reconstruct_h.py            # H 既有 Geneious aSDomain 恢复与逐条审计
@@ -285,4 +310,5 @@ python -B -m unittest discover -s tests -v
 
 其他七个数据集仍应根据 `issues.tsv`、重复组和兼容性错误逐类确定处理政策。
 B/E 当前按原始队列分别提取，保留 singleton 和跨数据集重复；不把两者当作互不重叠的训练/测试划分。
-这两个聚类基线已进入实现阶段；其他聚类方案、ESM2 微调和 DNA/蛋白融合仍是未来路线，详见 `AGENTS.md`。
+这两个聚类基线及后续PCA、HDBSCAN、冻结DNA/蛋白拼接均已有实现与结果；
+ESM2微调和可训练融合仍是未来路线，详见 `AGENTS.md`。

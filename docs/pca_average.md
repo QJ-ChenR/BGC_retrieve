@@ -2,8 +2,11 @@
 
 入口为 [`scripts/cluster_pca_average.py`](../scripts/cluster_pca_average.py)，
 数值变换辅助函数为 [`scripts/pca_transform.py`](../scripts/pca_transform.py)。
-这次实验比较 PCA 对 B/E × ESM2、BGC-MAC、DNA full 的影响，只运行 average-linkage。
+这次实验比较 PCA 对 B/E/G/H × ESM2、BGC-MAC、DNA full 的影响，只运行 average-linkage。
 使用现有服务器特征，不需要重新调用模型或使用 GPU。
+
+G/H 使用恢复注释后返回的新队列，独立运行结果和命令见 [G/H 聚类说明](gh_clustering.md)。
+默认输入与下面的历史结果仍为 B/E；G/H 需显式指定 `--datasets`、特征、清单和 raw 参考目录。
 
 默认实验已于 2026-11-12 完成：[汇总报告](../data/processed/clustering_pca_average_v1/summary.md)、
 [各条件对照](../data/processed/clustering_pca_average_v1/matched_metrics.tsv)、
@@ -52,7 +55,7 @@ python scripts/cluster_pca_average.py \
 
 ## 变换与对照
 
-每个数据集、每条表征路线单独拟合 PCA，B 和 E 不合并拟合。
+每个数据集、每条表征路线单独拟合 PCA，各数据集不合并拟合。
 流程为：已验证的 L2 特征 → float64 数值计算 → 减去该组均值 → full SVD PCA
 → 选定主成分 → 每行 L2 归一化 → cosine 距离 → average-linkage（UPGMA）。
 不做逐特征标准化或 whitening。

@@ -1,6 +1,6 @@
 # Handoff: BGC datasets, frozen features and baseline clustering
 
-Last updated: 2026-11-19 (Europe/Paris).
+Last updated: 2026-11-26 (Europe/Paris).
 
 This file preserves the discussion and investigation for a new Codex conversation.
 The user communicates in Chinese. Explain decisions and results in Chinese; use
@@ -16,20 +16,39 @@ coarse biosynthetic class alone.
 The research objective is to evaluate protein and DNA embeddings using the nine
 manually curated GCF datasets distributed with BiG-SCAPE 2.0, then test whether
 DNA adds useful information to protein representations. The current project
-stage includes completed B/E BASELINE CLUSTERING and G/H coordinate-repaired
-input preparation, plus G/H encoder-interface verification and server orchestration.
+stage includes completed B/E baseline clustering and G/H original/PCA average-linkage
+analysis on the returned server features and reconstructed prepared cohort.
 H's existing Geneious aSDomain annotations have now been recovered in a new
 processed snapshot: 2363 restored, two UOC915 annotations remain needs_review.
 The previous H queue passed CPU parsing while silently omitting these annotations;
 it must not be treated as domain-complete input.
-The current authorized follow-up is the server-side bridge from recovered H (and
-optionally repaired G) to the existing extraction workflow. All 90 H samples,
-including UOC915, remain included with explicit known-incomplete annotation
-status. Local work implements and CPU-tests this bridge; the user will prepare
-the formal queue and run the models on the server.
-B/E server feature extraction is complete and the six exports
-have been returned locally. Preparation of A/C/D/F/I remains pending; G/H model
-extraction and clustering have not been run.
+The user completed the recovered H/repaired G preparation and extraction on the
+server, returned both full directories, and authorized local validation followed
+by the previous clustering procedure. Both now pass validation; original cosine
+average linkage and the same PCA/centering controls have completed. All 90 H
+samples, including UOC915, remain included with known-incomplete annotation
+status. No local GPU inference or new Leiden experiment ran. Preparation of
+A/C/D/F/I, local BiG-SCAPE execution, retrieval and model training remain pending.
+The user has now authorized implementing HDBSCAN for raw cosine, centered-only
+cosine and PCA95 cosine; UMAP is explicitly deferred to the next round.
+The user subsequently authorized running these conditions on all four existing
+datasets. All 648 HDBSCAN parameter settings have now completed, with no failed
+or skipped conditions/settings. A fixed 2/2/EOM reference was declared before
+viewing results; per-condition maximum-V settings are exploratory diagnostics,
+not independent test scores or selected production configurations.
+
+The user subsequently authorized frozen ESM2+DNA and MAC+DNA concatenation on
+the same four datasets. This raw-cosine pilot is now complete: six predefined
+DNA weights (0/.01/.1/.25/.5/1), equal weight .5 as the primary comparison,
+average-linkage using the existing nearest-true-GCF-count cut, and fixed sklearn
+HDBSCAN 2/2/EOM. It does not authorize learned fusion, new inference, or PCA/UMAP
+fusion experiments. See `docs/fusion_clustering.md` and the results below.
+The user's subsequent request to try centering authorized a separately centered
+fusion comparison. This is now complete with the same weights, clusterers and
+cohorts, saved in `data/processed/fusion_centered_clustering_v1/`. Each native
+unit-vector matrix is centered per dataset/modality and row-normalized again
+before fusion. Compare fusion to centered single models, and track raw-to-centered
+changes separately. Other fusion methods discussed this turn are proposals only.
 
 - On 2026-11-09 the user authorized the first dataset-preparation step: create
   `data/raw/` and `data/processed/`, move original data into raw, and establish a
@@ -59,6 +78,20 @@ extraction and clustering have not been run.
   Leiden tests for this step. This supersedes the design-only PCA scope below
   for these six feature exports. Entry point: `scripts/cluster_pca_average.py`;
   instructions: `docs/pca_average.md`.
+- On 2026-11-19 the user returned `features_gh_reconstructed_v1/`, then the full
+  `pilot_gh_reconstructed_v1/`, and authorized validation followed by clustering.
+  This supersedes the earlier server-only scope and statements below that G/H
+  features/queues are not local or clustering remains pending. G/H now have raw
+  and PCA average-linkage outputs, documented in `docs/gh_clustering.md`.
+  No Leiden run or new annotation repair is part of this follow-up.
+- The subsequent HDBSCAN request supersedes its earlier design-only status only
+  for raw, centered-only and PCA95 cosine. Entry point: `scripts/cluster_hdbscan.py`;
+  evaluation core: `scripts/hdbscan_core.py`; instructions: `docs/hdbscan.md`.
+  No UMAP, new encoding, Leiden or training is included.
+- The next request authorized the full HDBSCAN experiment on B/E/G/H. Outputs:
+  `data/processed/clustering_hdbscan_be_v1/` and
+  `data/processed/clustering_hdbscan_gh_reconstructed_v1/`; combined analysis:
+  `data/processed/hdbscan_comparison_v1/`. See `docs/hdbscan_results.md`.
 - On 2026-11-19 the user authorized repairing G/H coordinate annotations in
   processed copies, explicitly preserving raw files as backups. This is an
   input-preparation task, not authorization to launch G/H encoding or clustering.
@@ -90,7 +123,7 @@ extraction and clustering have not been run.
   comparing multiple clustering methods and considering trained aggregation and
   ESM2 fine-tuning, especially if frozen representations are insufficient.
   Training is a planned future research branch, not restricted to a final fallback.
-- Beyond the two selected baselines and the authorized PCA + average experiment,
+- Beyond the two selected baselines, PCA + average and the three-condition HDBSCAN implementation,
   the research directions below remain future
   design options. Specific training choices, losses and splits are not final.
 - B/E extraction orchestration and baseline clustering scripts are implemented.
@@ -121,18 +154,21 @@ extraction and clustering have not been run.
   see `summary.md` and `input_checks.tsv`. This is the historical coordinate-only
   queue: H's hidden Geneious aSDomain annotations were not used. Its complete
   status describes that preparation run, not complete domain recovery; preserve
-  it as evidence and do not use its H inputs for a new benchmark. Suggested server feature
-  output for the new workflow is `data/processed/features_gh_reconstructed_v1/`,
-  which has not been generated locally.
+  it as evidence and do not use its H inputs for a new benchmark. The new workflow's
+  server feature output `data/processed/features_gh_reconstructed_v1/` has now
+  been returned locally and verified.
 - H aSDomain recovery output: `data/processed/reconstructed_h_v1/`, sourced from
   `repaired_gh_v1/` and preserving all 90 H entries with original names and labels.
   G is not changed. Published with status `needs_review`: 2363/2365 annotations
   restored, 89/90 samples pass recovery checks, UOC915 retains two unresolved
   annotations. This snapshot is not itself a stable-ID encoder queue.
-- New server queue location: `data/processed/pilot_gh_reconstructed_v1/`, created
-  by `pilot_features.py prepare-reconstructed`. This is a suggested output path,
-  not a locally published artifact; the user runs preparation on the server.
-  New features go to `data/processed/features_gh_reconstructed_v1/`.
+- Returned server queue: `data/processed/pilot_gh_reconstructed_v1/`, created
+  by `pilot_features.py prepare-reconstructed` on the server and copied locally.
+  Both this queue and `data/processed/features_gh_reconstructed_v1/` pass complete
+  provenance and coverage checks. New clustering outputs are
+  `clustering_average_gh_reconstructed_v1/` and `clustering_pca_average_gh_reconstructed_v1/`
+  under processed; input/result audits and external reference evidence are in
+  `clustering_gh_audit_v1/`.
 - Migration evidence: `data/processed/raw_relocation/`. All 2941 source files,
   including GBK/TSV/README and supplied HTML/JSON, were hashed before and after
   the directory move. The original file contents and internal layout are preserved.
@@ -390,11 +426,11 @@ first/last conflicting label, or assume family folders settle every conflict.
 Determine whether a conflict represents multiple biological units in one region,
 overlapping family membership, a naming collision, or a curation inconsistency.
 
-## Current stage: B/E baseline clustering and remaining dataset preparation
+## Current stage: B/E/G/H clustering and remaining dataset preparation
 
-The first inventory step, B/E server frozen feature extraction and G/H processed
-coordinate repairs are complete. G/H encoder input compatibility and extraction
-orchestration are now checked; actual G/H inference remains for the server.
+The inventory, B/E extraction/clustering, G/H repairs and H annotation recovery
+are complete within their recorded limitations. G/H server inference and local
+raw/PCA average-linkage analysis are now complete and independently verified.
 Label adjudication, compatibility handling and
 cohort selection for A/C/D/F/I remain open.
 The B/E workflow preserves all 39/281 entries, including singletons and cross-set
@@ -514,9 +550,9 @@ Ordinary k-means on normalized inputs is not automatically spherical k-means.
 Report V-measure, homogeneity, completeness, ARI, predicted cluster count,
 singleton count, coverage, and stochastic stability where applicable. Do not
 silently discard HDBSCAN noise or treat all noise points as one biological family.
-A proposed full-cohort scoring convention assigns each unassigned point its own
-singleton label, alongside noise rate and explicitly conditional non-noise scores;
-finalize this convention before experiments.
+The implemented full-cohort scoring convention assigns each unassigned point its
+own singleton evaluation label, alongside native -1 labels, noise rate and
+explicitly conditional non-noise scores; see the HDBSCAN implementation section.
 
 Treat original-space, PCA, and UMAP preprocessing as explicit experimental
 conditions. UMAP + HDBSCAN may be studied as a complete pipeline, with declared
@@ -596,7 +632,8 @@ Evaluate frozen fusion first, starting with separately normalized representation
 This equals cosine similarity of the candidate-independent concatenated vector
 `z = [sqrt(1 - alpha) * p; sqrt(alpha) * d]` for unit-normalized `p` and `d`.
 Choose a small, declared alpha grid or fixed values using development data. The
-grid and exact pooling choices have NOT been finalized. Select protein route,
+grid and exact pooling choices for future variants have NOT been finalized.
+The completed raw-cosine pilot fixes the weights recorded above. Select protein route,
 pooling, cutoff, and fusion settings without tuning on the evaluation labels.
 
 Compare against pure protein and an ESM+MAC protein-fusion control. Include simple
@@ -918,9 +955,9 @@ ablations. These remain outside the current comparison task.
   ESM cache. `extract` and `validate` require all G=11/H=90 rows per route and
   the same native arrays/ID/metadata/failure format. Commands: `docs/gh_features.md`.
 - No G/H embeddings, V-measure, BiG-SCAPE execution or model training are claimed.
-  The clustering/PCA/score scripts still register only B/E; extend their cohort
-  handling after G/H features return before analysis. Continue with average/PCA
-  under the user's current preference; do not add further Leiden tests.
+  At this preparation stage clustering/PCA registered only B/E. They now also
+  accept G/H through the strict recovered-cohort loader, as recorded in the latest
+  results below. The legacy B/E+Leiden summary script remains B/E-specific.
 
 ### H Geneious aSDomain recovery
 
@@ -1037,7 +1074,8 @@ ablations. These remain outside the current comparison task.
   G/H samples and separately all 90 H-only samples. Tokens are G=372/H=6791,
   no token exceeds 1021 aa, and both unresolved annotations remain recorded.
   No torch import or model inference occurred; real input hashes are unchanged.
-  The formal data/processed/pilot_gh_reconstructed_v1 directory does not exist.
+  At that implementation stage the formal queue did not exist locally; it has
+  subsequently been created on the server, returned and verified.
 - A portability check changes a temporary copy of G's recorded raw_root to a simulated server path,
   relocates the prepared queue and renames its original input copies. Intercepted
   read_json/read_tsv/sha256 operations then permit only paths inside the relocated
@@ -1067,6 +1105,175 @@ ablations. These remain outside the current comparison task.
   model inference ran. Evidence: /tmp/h-raw-root-regression-tests.log and
   /tmp/h-raw-root-real-regression.json. Existing server recovery snapshots do
   not need regeneration or manual metadata edits for this fix.
+
+### Returned G/H features and completed average/PCA analysis
+
+- The returned prepared metadata SHA256 is
+  `50d6e49238cc982731d2b150713211a7f815f3783d0f341a932e36619493cbb5`;
+  cohort SHA256 is `84a30c86a046cdfc3443ae47132d12a5e7bdaddec2a6cabe782be3adf63718d8`.
+  Both match the server extraction run. All 125 prepared artifacts and 101 input
+  GBKs pass checks; original labels and G=11/3 GCFs, H=90/10 GCFs are retained.
+  All six feature exports pass `pilot_features.py validate`. Source token/DNA
+  sequence hashes also match local processed inputs; no inference reran locally.
+- ESM2/MAC/DNA dimensions are 1280/256/768. All FP32 vectors are finite, nonzero,
+  unit normalized and cover the exact cohort. ESM/MAC use the same cache. H has
+  6791 tokens, maximum 1008 aa; all 101 DNA sequences are full single-forward
+  inputs. Models, encoder source and extraction settings match B/E.
+- `clustering_common.py` registers G/H while preserving B/E defaults. H requires
+  reconstructed schema, portable prepared validation and matching complete
+  run provenance/review context; coordinate-only H is rejected. Inputs metadata
+  carries `annotation_context` and its entire-prepared-cohort scope, so H review
+  items are not misrepresented as G-specific. UOC915 remains in every partition.
+- Actual outputs: `data/processed/clustering_average_gh_reconstructed_v1/`
+  (303 cuts), `data/processed/clustering_pca_average_gh_reconstructed_v1/`
+  (57 conditions, 3392 cuts, 21 oversized dimension requests skipped, no failures).
+  Defaults match B/E: fixed 2/4/8/16/32/64/128/256, variance .90/.95/.99, raw,
+  centered-only, full-rank controls. Numerical ranks G=10/H=89. Six raw reference
+  checks pass; all partitions retain complete cohorts. No Leiden experiment ran.
+- Independent audit recomputed H/C/V/ARI, checked IDs/labels/counts and tree-cut
+  memberships for all 3695 raw/PCA partitions and verified 448 artifact hashes.
+  All 57 matched cuts use nearest true GCF count then lower threshold, not max V;
+  each attains G=3/H=10. Full-rank versus centered cosine maximum error is
+  `1.9984e-15`. The 33 relevant common/average/PCA tests pass, including six new
+  recovered-input regressions. Evidence: `data/processed/clustering_gh_audit_v1/`.
+- Raw V for G/H: ESM2 .3768/.5420, MAC .6988/.5588, DNA .2741/.5521.
+  Predefined PCA95 V for G/H: ESM2 .6988/.6107 (5/14 PCs), MAC .6988/.5658
+  (4/7 PCs), DNA .2741/.5827 (5/10 PCs). Centered-only G/ESM2 is .8255,
+  H/MAC .6294; do not attribute all changes to dimensionality reduction.
+- Existing author archive contains 18 G/H BiG-SCAPE reference configurations,
+  extracted with its nearest-family-count rule. H Summary V ranges .7183-.8402,
+  but all selected public confusion matrices contain only 75-80/90 samples and
+  6-8/10 curated families; G local-greedy also has incomplete matrix coverage.
+  Effective IDs and matching repaired-input policy remain unverified. Do not
+  turn these external references into claims of same-input local reproduction.
+  Complete tables, commands and limitations: `docs/gh_clustering.md`.
+
+### HDBSCAN implementation: raw / centered-only / PCA95 cosine
+
+- Reuse `clustering_common.load_inputs` for B/E/G/H and the exact existing
+  `pca_transform` geometry, including separate dataset/route fits, no whitening,
+  the minimum numerical-rank dimension reaching .95 variance, and projected
+  row L2 normalization. Labels never enter the transforms or density estimator.
+  Zero/near-zero projected rows invalidate the whole condition, not the sample.
+- Use the already pinned `sklearn.cluster.HDBSCAN`, not an extra contrib
+  dependency: precomputed cosine, brute, copy=True, n_jobs=1, alpha=1,
+  epsilon=0, allow_single_cluster=False. Defaults: min_cluster_size 2/3/5,
+  min_samples 2/3/6 (sklearn includes self; contrib equivalent 1/2/5), EOM/leaf.
+  All requested settings are reported, without nearest-true-K or maximum-V
+  selection. Unsupported sample-size parameters are explicitly skipped.
+- Preserve native cluster_id=-1 and membership strength in every sample row.
+  Separate evaluation_cluster_id makes each noise point its own singleton for
+  full_* scores. native_n_clusters excludes noise; evaluation_n_clusters includes
+  those evaluation singletons. coverage=1 means every input remains accounted
+  for; assigned_fraction measures actual membership in a density cluster.
+  assigned_* scores are conditional on coverage, not replacements for full_*.
+  All-noise is valid; assigned scores are null with a reason. Also report the
+  all-singleton baseline because noise singletonization can inflate V-measure.
+- Save parameter/condition statuses, all memberships/metrics, original row/ID
+  mappings, condition vectors/distances, PCA mean/components and artifact/code
+  hashes. Retain recovered H annotation_context, including UOC915's two known
+  gaps. Member strength is not calibrated biological correctness probability.
+- The subsequent authorized run completed 648 settings across all four datasets,
+  with original/centered/PCA95 cosine and EOM/leaf; all prior artifacts remain
+  preserved. UMAP is deferred. The complete run is described in
+  `docs/hdbscan_results.md`; the earlier implementation-only restriction is stale.
+- Verification: all 17 core/pipeline tests pass. All 12 real B/E/G/H feature
+  bundles load, and their 36 raw/centered/PCA95 conditions match existing
+  average/PCA vectors and distances within atol=1e-12, rtol=0 (no real-data
+  HDBSCAN fits). Synthetic six-setting runs also pass output/hash/plot checks.
+- Subsequent full-run audit: 242 artifact hashes, 36 conditions, 648 settings,
+  68,202 membership rows, all full-cohort H/C/V/ARI and 550 nonempty assigned
+  subset scores independently recomputed. The 98 all-noise settings are valid
+  and have empty assigned scores. All 36 distance matrices exactly match the
+  saved average/PCA references. Evidence: `data/processed/hdbscan_audit_v1/`.
+- Interpretation: fixed 2/2/EOM gives higher V and ARI than same-condition
+  average on all nine E combinations; H has higher V but lower ARI on all nine.
+  H raw creates 21/24/26 native density clusters versus ten true families.
+  PCA95 does not consistently improve the protein representations. Do not call
+  B/MAC raw's max V=.8872 or G/DNA's max V=.5865 a success: these maxima are
+  all-noise/singleton evaluation with ARI=0. H DNA raw 5/3/EOM reaches V=.7517,
+  ARI=.5099 with 32.2% noise, but is a label-selected exploratory result.
+
+### Completed frozen protein + DNA fusion pilot
+
+- Entry point: `scripts/cluster_fusion.py`; strict alignment and weighted
+  concatenation: `scripts/fusion_features.py`; documentation: `docs/fusion_clustering.md`.
+  Outputs: `data/processed/fusion_clustering_v1/`. All 120 selected partitions
+  completed: 24 native model references plus 96 fusion partitions, covering all
+  B=39/E=281/G=11/H=90 entries. No model inference, training, centering, PCA,
+  UMAP, Leiden or new BiG-SCAPE execution was performed.
+- For separately unit-normalized p/d, export FP64 concatenation
+  `[sqrt(1-alpha)*p; sqrt(alpha)*d]`; dimensions 2048 for ESM2+DNA and 1024 for
+  MAC+DNA. Cluster on the equivalent weighted parent cosine distances, checked
+  against explicit concatenation to 1e-12. At alpha 0/1, exactly copy the parent
+  distance matrices to preserve floating-point boundary behavior.
+- Each input uses the existing native loader, extraction/cohort validation and
+  stable sample IDs. Both source row mappings and parent provenance are retained.
+  Recovered H's UOC915 and annotation limitations remain included. Never silently
+  intersect modalities or omit unmatched/failed samples.
+- Protocol is written before clustering. Save all requested weights without
+  maximizing V, complete average trees and cut counts, selected memberships,
+  HDB native noise/probabilities and separate evaluation labels, metrics,
+  comparisons and source/artifact hashes. Raw original artifacts are unchanged.
+- Twenty-four old-baseline checks reproduce source identity, distances,
+  partitions, V/ARI and the selected cuts; 32 endpoint checks reproduce parent
+  geometry, memberships and scores. Thirteen fusion core and six integration
+  tests pass, alongside 30 relevant existing loading/clusterer tests.
+- Independent audit: `data/processed/fusion_clustering_audit_v1/` verifies 606
+  result hashes, 48 native feature hashes, 421 prepared GBK hashes, 1263 record
+  source hashes, 60 representations, 120 partitions, 12630 member rows and 6315
+  average cuts. Direct sklearn H/C/V/ARI/AMI recomputation has zero error;
+  concatenation cosine error is at most 3.11e-15. All 24 old references and 32
+  endpoints match; all 15 H representations retain UOC915's two annotation gaps.
+- Equal-weight results show no uniform gain. ESM2+DNA lowers V on B/E/G under
+  both methods. MAC+DNA average is unchanged on B/G, nearly unchanged on E,
+  and improves H V .5588 -> .5928 and ARI .2985 -> .3448. H/ESM2+DNA HDB V
+  increases .6915 -> .7138 while ARI decreases .2594 -> .2308. Retain these
+  distinctions; a higher noise-singleton V alone is not a success criterion.
+- Alpha .25 on H gives MAC+DNA average V .5949; this is a descriptive sensitivity
+  result, not independent validation of a selected weight. ESM+MAC control,
+  taxonomic/GC controls and learned fusion are still future work.
+
+### Completed separately centered fusion comparison
+
+- `scripts/cluster_fusion.py --condition centered_only` adds per-modality mean
+  subtraction and separate row L2 before the existing weighted concatenation.
+  Mean subtraction uses the existing FP64 native unit vectors without another
+  normalization first, exactly matching the earlier centered-only baselines.
+  It does not standardize or whiten features. Zero/near-zero residual rows fail
+  the whole condition. Mean fitting uses the full unlabeled cohort (transductive);
+  an eventual retrieval deployment needs fixed reference/training means.
+- Outputs: `data/processed/fusion_centered_clustering_v1/`; 120 partitions and all
+  421 samples. Native means and both parents' complete provenance are saved.
+  `fusion_comparison.tsv` compares to centered single models;
+  `centering_effect.tsv` compares 120 matched raw/centered partitions through
+  `--raw-fusion-reference data/processed/fusion_clustering_v1`.
+  Old raw outputs remain unchanged; default CLI behavior still selects raw.
+- Equal-weight fusion has no consistent gain. G/ESM2+DNA average increases from
+  raw fusion V .2741 to centered fusion .6988, but centered ESM2 alone reaches
+  .8255. H/MAC+DNA average increases from raw fusion .5928 to centered .6073,
+  but centered MAC alone reaches .6294. Its ARI improves .3675 -> .3832 despite
+  lower V. Do not attribute centering gains to adding DNA.
+- Only H/MAC+DNA HDBSCAN among the 16 equal-weight centered cases exceeds all
+  three centered single models: V .6955 versus strongest single DNA .6926;
+  versus centered MAC, V .6685 -> .6955, ARI .2184 -> .2421, noise 20% -> 15.6%.
+  This is a small local gain, not a general result. Predefined alpha=.25 gives
+  E/ESM2+DNA average .8204 and E/MAC+DNA .8226 with ARI gains; these remain
+  exploratory same-cohort weight sensitivity, not independently selected tests.
+- Independent audit: `data/processed/fusion_centered_clustering_audit_v1/`.
+  All 619 output hashes, 48 native feature hashes, 421 prepared GBK hashes,
+  12 means, 60 representations, 120 partitions, 12630 members, 6315 average
+  cuts, 24 prior centered references, 32 endpoints and 120 raw comparison rows
+  pass. H/C/V/ARI/AMI recompute with zero error; explicit cosine error <=2.45e-15.
+  All 606 old raw output hashes are unchanged. H annotation gaps remain visible.
+  Twenty-one fusion core and eight pipeline tests pass.
+- Future only: removal of dominating PCs before fusion, local similarity-network
+  fusion (SNF/WNN-inspired), or frozen encoders with small learned projections and
+  a protein-primary DNA gate. Graph fusion depends on the evaluation/reference
+  set and is not a candidate-independent dense embedding by itself. Learned
+  fusion needs independent training/validation and homology-isolated evaluation,
+  plus a comparable-capacity protein-only head; do not train on these repeatedly
+  inspected benchmarks and call their performance independent generalization.
 
 The 2026-11-02 audit was originally read-only inline Python. Its major counts and
 single-file parser outcomes have now been revalidated by the persistent inventory

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Explore centered PCA + cosine + average linkage on complete native B/E exports.
+"""Explore centered PCA + cosine + average linkage on complete native BGC exports.
 
 PCA is fitted separately to each unlabeled dataset/route. All requested dimensions
 are reported; true GCF counts select diagnostic tree cuts, never PCA dimensions.
@@ -97,7 +97,7 @@ def verify_raw_reference(path, bundle, metrics):
             "metric_tolerance": 1e-12, "cosine_distances_bitwise_equal": True}
 
 
-def make_report(matched, skipped):
+def make_report(matched, skipped, input_provenance=()):
     lines = ["# PCA + average-linkage 比较", "",
              "每个数据集和模型分别对完整无标签队列拟合 PCA；所有条件均使用 cosine + average-linkage。",
              "PCA 只中心化，不按特征标准化、不 whitening；投影后逐行 L2 归一化。",
@@ -105,7 +105,22 @@ def make_report(matched, skipped):
              "方差保留率相对于中心化后的总方差，计算于投影后 L2 归一化之前；它不是性能指标。", "",
              "每个条件扫描全部不同合并高度和零阈值，选择簇数最接近真实 GCF 数的切点，并列取较小阈值。",
              "维数按预设网格/方差目标决定，不按 V-measure 选最佳维数。这是传导式探索和真实家族数辅助诊断，不能当作独立测试成绩。",
-             "PCA 保留全秩时应与 centered_only 的 cosine 距离相符；与 raw 的差别体现中心化的影响。", "",
+             "PCA 保留全秩时应与 centered_only 的 cosine 距离相符；与 raw 的差别体现中心化的影响。", ""]
+    seen = set()
+    for provenance in input_provenance:
+        context = provenance.get("annotation_context", {})
+        signature = json.dumps(context, sort_keys=True)
+        if not context or context.get("annotation_complete") or signature in seen:
+            continue
+        seen.add(signature)
+        ids = ", ".join(context["unresolved_sample_ids"])
+        lines += [
+            f"输入注释状态为 **{context['annotation_status']}**：准备队列仍有 "
+            f"**{context['unresolved_asdomain_count']} 条未解决的 aSDomain 注释**；"
+            f"样本 `{ids}` 按 `{context['review_policy']}` 策略保留。",
+            "此状态覆盖来源准备队列，具体样本可查 samples.tsv；聚类完成不代表注释问题已经解决。", "",
+        ]
+    lines += [
              "## 预设 95% 方差条件及对照", "",
              "| 数据集 | 表征 | raw V | 仅中心化 V | PCA95 维数 | PCA95 V | Δraw | Δ中心化 | PCA95 ARI |",
              "| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |"]
@@ -265,7 +280,8 @@ def run(args):
     skip_fields = list(dict.fromkeys(["dataset", "route", "selector", "status", "reason"] +
                                     [key for row in skipped for key in row]))
     common.write_tsv(output / "skipped.tsv", skipped, skip_fields)
-    (output / "summary.md").write_text(make_report(matched, skipped), encoding="utf-8")
+    (output / "summary.md").write_text(
+        make_report(matched, skipped, [b["provenance"] for b in bundles]), encoding="utf-8")
     if not args.no_plots:
         plot_comparison(output, matched)
     provenance = common.source_provenance()

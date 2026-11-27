@@ -1,4 +1,4 @@
-"""Strict, relocatable feature loading and shared metrics for B/E clustering.
+"""Strict, relocatable feature loading and shared metrics for B/E/G/H clustering.
 
 Native feature rows are joined by explicit row number and stable sample ID.
 Family labels are evaluation sidecars, never input features or ordering keys.
@@ -18,7 +18,8 @@ import sys
 import numpy as np
 
 ROOT = Path(__file__).resolve().parents[1]
-DATASETS = {"B": "Dataset_B_Divergent", "E": "Dataset_E_MIBiG_BS1"}
+DATASETS = {"B": "Dataset_B_Divergent", "E": "Dataset_E_MIBiG_BS1",
+            "G": "Dataset_G_Planomonospora", "H": "Dataset_H_Reclassification"}
 ROUTES = {"esm2": "esm", "mac": "mac", "dna_full": "dna"}
 ARTIFACTS = ("embeddings.npy", "bgc_ids.tsv", "metadata.json", "failures.tsv")
 
@@ -196,6 +197,7 @@ def load_inputs(args):
         raise ValueError("Clustering outputs must be separate from features and prepared inputs")
     state_path = features / "run.json"
     state = read_json(state_path) if state_path.is_file() else None
+    prepared_context = reconstructed_provenance(args.cohort, dataset_names, state)
     bundles = []
     for dataset in dataset_names:
         subset = [row for row in rows if row["dataset"] == dataset]
@@ -208,6 +210,7 @@ def load_inputs(args):
                 if step.get("status") != "complete" or expected != bundle["provenance"]["artifact_sha256"]:
                     raise ValueError(f"Export no longer matches saved extraction validation: {dataset}/{route}")
             bundle["provenance"]["extraction_run_verified"] = state is not None
+            bundle["provenance"].update(prepared_context)
             group.append(bundle)
         by_route = {bundle["route"]: bundle for bundle in group}
         if "esm2" in by_route and "mac" in by_route:
@@ -217,6 +220,36 @@ def load_inputs(args):
                 raise ValueError(f"ESM2 and MAC do not share a verified token cache: {dataset}")
         bundles.extend(group)
     return bundles
+
+
+def reconstructed_provenance(cohort_path, dataset_names, state):
+    """Validate the portable recovered queue and retain its annotation limits.
+
+    H's coordinate-only queue predates domain recovery and must not silently
+    enter the recovered-input benchmark. Historical B/E standalone exports keep
+    their existing loading contract.
+    """
+    import pilot_features as pilot
+
+    cohort_path = Path(cohort_path).expanduser().resolve()
+    metadata_path = cohort_path.parent / "metadata.json"
+    metadata = read_json(metadata_path) if metadata_path.is_file() else {}
+    if DATASETS["H"] in dataset_names and metadata.get("format") != pilot.RECONSTRUCTED_SCHEMA:
+        raise ValueError("H clustering requires the reconstructed prepared cohort, not coordinate-only inputs")
+    if metadata.get("format") != pilot.RECONSTRUCTED_SCHEMA:
+        return {}
+    if cohort_path.name != "cohort.tsv":
+        raise ValueError("Reconstructed clustering requires the prepared cohort.tsv")
+    prepared, metadata, _ = pilot.load_prepared(cohort_path.parent)
+    if state is None or state.get("status") != "complete":
+        raise ValueError("Reconstructed clustering requires a complete extraction run.json")
+    pilot.check_run_context(state, metadata, prepared)
+    return {
+        "prepared_metadata_sha256": file_sha256(metadata_path),
+        "annotation_context": pilot.annotation_context(metadata),
+        "annotation_context_scope": "entire prepared cohort, not only this dataset/route",
+        "annotation_context_datasets": metadata["datasets"],
+    }
 
 
 def canonical_labels(membership):

@@ -3,8 +3,10 @@
 当前服务器入口为 `pilot_features.py prepare-reconstructed` → `extract` → `validate`。
 G 使用坐标修复副本，H 使用已恢复已有 aSDomain 的副本；创建新的
 `pilot_gh_reconstructed_v1/` 和 `features_gh_reconstructed_v1/`，避免混入旧 H 输入。
-本地只实现和验证代码，**尚未发布这套新编码队列，也没有运行 G/H 模型推理**；
-下面命令由用户在服务器执行。
+用户已在服务器完成新队列和三路线特征提取，并将两个完整目录传回本地。
+本地验证通过：准备 metadata/cohort、101 个 GBK 和六组导出哈希与服务器记录一致。
+后续已完成的 average-linkage 与 PCA 分析见 [G/H 聚类说明](gh_clustering.md)。
+下面保留服务器复现命令；本地没有重新运行模型推理。
 
 H 已恢复 2363/2365 条 Geneious aSDomain，保留全部 90 个样本，`UOC915` 的两条
 旧注释仍为 `needs_review`。新桥接保留该样本并携带这一已知注释缺口，

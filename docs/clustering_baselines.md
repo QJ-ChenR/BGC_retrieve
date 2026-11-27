@@ -1,5 +1,8 @@
 # B/E 的两个原始 cosine 聚类基线
 
+G/H 已按用户后续选择完成 average-linkage 与 PCA 对照，见 [G/H 聚类说明](gh_clustering.md)。
+共享加载器支持 B/E/G/H，默认仍为 B/E；G/H 本次没有运行 Leiden。
+
 这两个脚本读取已经导出的 BGC 向量，在 CPU 上分别运行层次聚类和图社区聚类。
 不需要重新加载 ESM2、BGC-MAC、DNA encoder，也不需要 GPU。
 默认对 B、E 各自的 `esm2`、`mac`、`dna_full` 三条路线独立分析，保留 B 的
